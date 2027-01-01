@@ -115,6 +115,10 @@ I've revised both `tombstone.rpy` and `uninstall.rpy` and renamed them to `tl_to
 
 Requires Ren'Py 8.1+ or 7.6+ as shipped: older versions ignore the mod's `_ren.py` files, which must first be converted to `.rpy`. The background blur may not render on some Ren'Py 7 renderers, but all other features work normally. Chapter markers may not work with all Ren'Py 7 versions.
 
+To facilitate using the mod in Ren'Py versions prior to 7.6+/8.1+, there's a `make_legacy.py` file in the tools folder. 
+Usage: `python make_legacy.py <mod_folder> <output_folder>` 
+`output_folder` is created during conversion, delete first if it exists. Run again after every mod update.
+
 ---
 
 <details>
