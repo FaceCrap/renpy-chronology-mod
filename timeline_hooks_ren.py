@@ -87,7 +87,7 @@ def _tl_capture_thumb(node, ast_key):  # type: (dict, Optional[tuple]) -> None
                 try:
                     thumb_cache[cache_key] = thumb
                     while len(thumb_cache) > TL_THUMB_CACHE_MAX:
-                        thumb_cache.pop(next(iter(thumb_cache)))
+                        thumb_cache.pop(_tl_builtins.next(_tl_builtins.iter(thumb_cache)))
                 except Exception as e:
                     _tl_log("TL thumb cache write failed: {}".format(e))
                     node["thumb_bytes"] = thumb
@@ -325,7 +325,7 @@ def _tl_store_menu(items, inner):
                     ## node["chosen_index"] may be None when the save loaded is from
                     ## before this node existed, so read the original choice from
                     ## persistent._tl_replay_path which was snapshotted pre-load.
-                    orig_chosen = next(
+                    orig_chosen = _tl_builtins.next(
                         (e["chosen_index"] for e in path if e["index"] == n_index), None)
                     _tl_record_after(node, chosen_index=opt_index)
                     if orig_chosen is not None and opt_index != orig_chosen:
@@ -482,7 +482,7 @@ def _tl_on_load():  # type: () -> None
             len(store._tl_shadow_path) if isinstance(store._tl_shadow_path, list) else store._tl_shadow_path))
 
     ## Write _ch_start if it doesn't exist yet.
-    if not os.path.exists(os.path.join(renpy.config.savedir, "_ch_start-LT1.save")):
+    if not renpy.os.path.exists(renpy.os.path.join(renpy.config.savedir, "_ch_start-LT1.save")):
         try:
             _tl_save_no_screenshot("_ch_start")
         except Exception as e:
@@ -521,7 +521,7 @@ if _tl_chapters:
             return
         after_idx = store._tl_node_count
         ## Deduplicate: rollback can re-fire this callback at the same position
-        seen = any(
+        seen = _tl_builtins.any(
             m["after_index"] == after_idx and m["chapter_name"] == chapter
             for m in store._tl_chapter_markers
         )

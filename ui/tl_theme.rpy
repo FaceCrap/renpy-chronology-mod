@@ -47,7 +47,7 @@ init python:
                 continue
 
             # check contrast against all backgrounds
-            ok = all(contrast_ratio(rgb, hex_to_rgb(bg)) >= 3.0 for bg in bg_colors)
+            ok = _tl_builtins.all(contrast_ratio(rgb, hex_to_rgb(bg)) >= 3.0 for bg in bg_colors)
             if ok:
                 ## Always #rrggbb: alpha digits are appended to this below.
                 return "#%02x%02x%02x" % rgb
@@ -199,7 +199,7 @@ init python:
         ## start=None merges the game's group instead of nesting it.
         fg.add(base, None, None)
         for _cp, _target in getattr(base, "char_map", {}).items():
-            if not any(s <= _cp <= e for s, e in _TL_GLYPH_RANGES):
+            if not _tl_builtins.any(s <= _cp <= e for s, e in _TL_GLYPH_RANGES):
                 fg.char_map.setdefault(_cp, _target)
 
         ## Only used if the game's group has no default font of its own.

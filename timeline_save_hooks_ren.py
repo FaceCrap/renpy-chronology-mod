@@ -70,7 +70,7 @@ def _tl_validate_on_load():  # type: () -> None
                 _ch = _node["chapter_start"]
                 _ai = _node["index"]
                 _el = getattr(_store, "_tl_chapters", {}).get(_ch, "")
-                if not any(m["after_index"] == _ai for m in _store._tl_chapter_markers):
+                if not _tl_builtins.any(m["after_index"] == _ai for m in _store._tl_chapter_markers):
                     _store._tl_chapter_markers.append(
                         {"chapter_name": _ch, "end_label": _el, "after_index": _ai})
 

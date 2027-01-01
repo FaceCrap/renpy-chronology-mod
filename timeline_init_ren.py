@@ -20,7 +20,9 @@ if TYPE_CHECKING:
 init -2 python:
 """
 
-import os, uuid, time as _tl_time, json as _tl_json
+## Never import a module under its own name here: a game variable of the same
+## name (a character called "os") replaces it. Use renpy.os or an _tl_ alias.
+import time as _tl_time, json as _tl_json
 import hashlib as _tl_hashlib
 try:
     import __builtin__ as _tl_builtins
@@ -43,7 +45,7 @@ if _TL_MOD_PREFIX in ("/", "game/"):
 
 def _tl_log(msg):  # type: (str) -> None
     try:
-        debug_path = os.path.join(renpy.config.gamedir, _TL_MOD_PREFIX + "debug.txt")
+        debug_path = renpy.os.path.join(renpy.config.gamedir, _TL_MOD_PREFIX + "debug.txt")
         with open(debug_path, "a") as f:
             f.write(msg + "\n")
     except Exception:
@@ -181,9 +183,9 @@ elif persistent._tl_menu_scene_map is None:
 ## are not serialised by save_persistent(). This keeps persistent small so
 ## save_persistent() is fast during jumps.
 ## Cache is loaded from a pickle file at startup and written back at quit.
-_tl_thumbs_path = os.path.join(renpy.config.savedir, "_tl_thumbs.pkl")
+_tl_thumbs_path = renpy.os.path.join(renpy.config.savedir, "_tl_thumbs.pkl")
 try:
-    if os.path.exists(_tl_thumbs_path):
+    if renpy.os.path.exists(_tl_thumbs_path):
         thumb_data = _tl_load_thumb_dict(_tl_thumbs_path)
         renpy.game._tl_thumb_cache       = thumb_data.get("thumb", {})
         renpy.game._tl_asset_thumb_cache = thumb_data.get("asset_thumb", {})
@@ -213,13 +215,20 @@ if mig_thumb or mig_asset:
         persistent._tl_asset_thumb_dirty = True
 
 def _tl_save_thumbs():  # type: () -> None
+    ## An exception in a quit callback leaves the game unable to close.
+    try:
+        _tl_write_thumbs()
+    except Exception as e:
+        _tl_log("TL thumbs save error: {}".format(e))
+
+def _tl_write_thumbs():  # type: () -> None
     import gzip
     thumb_cache       = getattr(renpy.game, "_tl_thumb_cache", None)
     asset_thumb_cache = getattr(renpy.game, "_tl_asset_thumb_cache", None)
     dirty             = getattr(persistent, "_tl_asset_thumb_dirty", False)
-    path              = os.path.join(renpy.config.savedir, "_tl_thumbs.pkl")
+    path              = renpy.os.path.join(renpy.config.savedir, "_tl_thumbs.pkl")
     has_replay_thumbs = bool(thumb_cache)
-    no_file           = not os.path.exists(path)
+    no_file           = not renpy.os.path.exists(path)
     has_asset_thumbs  = bool(asset_thumb_cache)
     if not dirty and not has_replay_thumbs and not (no_file and has_asset_thumbs):
         _tl_log("TL thumbs save skipped: cache unchanged")
@@ -247,7 +256,7 @@ init -2 python:
 
 def _tl_count_locked_branches():  # type: () -> int
     descs = getattr(persistent, "_tl_all_branch_descs", None) or []
-    return sum(1 for desc in descs if not _tl_eval_seen_fn(desc))
+    return _tl_builtins.sum(1 for desc in descs if not _tl_eval_seen_fn(desc))
 
 
 def _tl_build_ast_map():  # type: () -> None
@@ -349,7 +358,7 @@ def _tl_salvage_history_ast_keys(line_slop=100):  # type: (int) -> dict
             )
             if not (_history_opts <= _live_labels):
                 continue                   ## content mismatch
-            _dist = abs(_stored_line - _cline)
+            _dist = _tl_builtins.abs(_stored_line - _cline)
             if _dist <= line_slop and _dist < _best_dist:
                 _best      = (_cline, _cmenu)
                 _best_dist = _dist

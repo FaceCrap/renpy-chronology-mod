@@ -7,6 +7,11 @@ that is present in the codebase but not yet committed.
 
 ## Unreleased
 
+### Game variables no longer shadow mod code
+
+- A game defining `os` (or `max`, `min`, `next`, `any`, and so on) no longer crashes the mod on load. Module access goes through `renpy.os`, built-ins through `_tl_builtins`.
+- A failing thumbnail save can no longer prevent the game from closing.
+
 ### Snapshot cache moved out of save files
 
 - **`backend/tl_snapshot_cache_ren.py`** — snapshots are written to `<savedir>/_tl_cache/`; the save keeps a builtins-only index, so it loads without the mod. Embedded caches from older versions are migrated on load.

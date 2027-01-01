@@ -202,7 +202,7 @@ def _tl_build_route_index(nodes):  # type: (list) -> None
     _tl_log("TL route index: {} total route vars, {} with if-conditions (max={})".format(
         len(route_vars),
         len(if_count),
-        max(if_count.values()) if if_count else 0,
+        _tl_builtins.max(if_count.values()) if if_count else 0,
     ))
 
 
@@ -283,7 +283,7 @@ def _tl_format_numeric_change(label, old_val, new_val):  # type: (str, Any, Any)
     """Format a numeric var change as '↑N Label' or '↓N Label', omitting N when delta is 1."""
     new_val = float(new_val)
     old_val = float(old_val)
-    delta = abs(new_val - old_val)
+    delta = _tl_builtins.abs(new_val - old_val)
     arrow = "↑" if new_val > old_val else "↓"
     if delta != 1:
         mag = int(delta) if delta == int(delta) else delta

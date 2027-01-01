@@ -211,11 +211,11 @@ class _TLTestResults(object):
 
     @property
     def passed(self):
-        return sum(1 for r in self.results if r[2])
+        return _tl_builtins.sum(1 for r in self.results if r[2])
 
     @property
     def failed(self):
-        return sum(1 for r in self.results if not r[2])
+        return _tl_builtins.sum(1 for r in self.results if not r[2])
 
     @property
     def failures(self):
@@ -231,11 +231,11 @@ class _TLTestResults(object):
 
     @property
     def suites_passed(self):
-        return sum(1 for ok in self.suites.values() if ok)
+        return _tl_builtins.sum(1 for ok in self.suites.values() if ok)
 
     @property
     def suites_failed(self):
-        return sum(1 for ok in self.suites.values() if not ok)
+        return _tl_builtins.sum(1 for ok in self.suites.values() if not ok)
 
 
 ## ─────────────────────────────────────────────────────────────────────────
@@ -344,7 +344,7 @@ def _tl_test_thumb_cache(r: _TLTestResults) -> None:
         for i in range(original_max + 5):
             test_cache[str(i)] = b"x"
             while len(test_cache) > original_max:
-                test_cache.pop(next(iter(test_cache)))
+                test_cache.pop(_tl_builtins.next(_tl_builtins.iter(test_cache)))
         r.check(s, "eviction keeps at max",
             len(test_cache) <= original_max)
         r.check(s, "eviction keeps newest",
@@ -626,7 +626,7 @@ def _tl_test_chapter_marker_dedup(r: _TLTestResults) -> None:
         after_idx = _st._tl_node_count
         chapter   = "_test_chapter_"
         end_label = "_test_label_end_"
-        _tl_seen = any(
+        _tl_seen = _tl_builtins.any(
             m["after_index"] == after_idx and m["chapter_name"] == chapter
             for m in _st._tl_chapter_markers
         )
@@ -638,14 +638,14 @@ def _tl_test_chapter_marker_dedup(r: _TLTestResults) -> None:
         r.check(s, "marker added", len(_st._tl_chapter_markers) == 1)
 
         ## Second add at same position: dedup should block it
-        _tl_seen2 = any(
+        _tl_seen2 = _tl_builtins.any(
             m["after_index"] == after_idx and m["chapter_name"] == chapter
             for m in _st._tl_chapter_markers
         )
         r.check(s, "second at same pos: seen=True", _tl_seen2)
 
         ## Different after_index: should not be seen
-        _tl_seen3 = any(
+        _tl_seen3 = _tl_builtins.any(
             m["after_index"] == 99 and m["chapter_name"] == chapter
             for m in _st._tl_chapter_markers
         )
@@ -1182,7 +1182,7 @@ def _tl_test_cache_not_in_get_roots(r: _TLTestResults) -> None:
     r.check(s, "no snapshot index in roots",
             "store._tl_snap_index" not in roots)
     r.check(s, "cache object not a root value",
-            not any(v is cache for v in roots.values()))
+            not _tl_builtins.any(v is cache for v in roots.values()))
 
     menu_snaps = cache.menu
     chap_snaps = cache.chapter
@@ -1843,7 +1843,7 @@ def _tl_reachable_ids(root, exclude_types, max_objects=200000):
         obj = stack.pop()
         if isinstance(obj, exclude_types):
             continue
-        oid = id(obj)
+        oid = _tl_builtins.id(obj)
         if oid in seen:
             continue
         seen.add(oid)
@@ -1916,16 +1916,16 @@ def _tl_test_snapshot_no_live_aliasing(r: _TLTestResults) -> None:
 
     renpy.game.log.complete(True)
     live_roots = renpy.game.log.get_roots()
-    live_ids = set(id(v) for v in live_roots.values())
-    live_id_to_name = {id(v): k for k, v in live_roots.items()}
-    live_id_to_name[id(renpy.game.context())] = "<context>"
-    live_ids.add(id(renpy.game.context()))
+    live_ids = set(_tl_builtins.id(v) for v in live_roots.values())
+    live_id_to_name = {_tl_builtins.id(v): k for k, v in live_roots.items()}
+    live_id_to_name[_tl_builtins.id(renpy.game.context())] = "<context>"
+    live_ids.add(_tl_builtins.id(renpy.game.context()))
     for layer in renpy.config.layers:
         for tag in renpy.get_showing_tags(layer):
             scr = renpy.get_screen(tag, layer)
             if scr is not None:
-                live_ids.add(id(scr))
-                live_id_to_name[id(scr)] = "<screen:{}>".format(tag)
+                live_ids.add(_tl_builtins.id(scr))
+                live_id_to_name[_tl_builtins.id(scr)] = "<screen:{}>".format(tag)
 
     leaks = []
     sample_detail = ""
@@ -1935,8 +1935,8 @@ def _tl_test_snapshot_no_live_aliasing(r: _TLTestResults) -> None:
         if overlap:
             leaks.append((idx, len(overlap)))
             if not sample_detail:
-                oid = next(iter(overlap))
-                obj = next((v for v in live_roots.values() if id(v) == oid), None)
+                oid = _tl_builtins.next(_tl_builtins.iter(overlap))
+                obj = _tl_builtins.next((v for v in live_roots.values() if _tl_builtins.id(v) == oid), None)
                 sample_detail = " sample: live_name={} type={} repr={}".format(
                     live_id_to_name.get(oid, "?"),
                     type(obj).__name__ if obj is not None else "?",
@@ -1997,7 +1997,7 @@ def _tl_test_jump_staging(r: _TLTestResults) -> None:
         r.check(s, "replay_path is list", isinstance(rp, list))
         r.check(s, "replay_path has entries", len(rp) >= 1)
         r.check(s, "replay_path entries have ast_key",
-            all("ast_key" in e for e in rp))
+            _tl_builtins.all("ast_key" in e for e in rp))
         r.check(s, "recovery_slot staged",
             persistent._tl_recovery_slot is not None)
 
@@ -2156,7 +2156,7 @@ def _tl_test_jump_chapter_staging(r: _TLTestResults) -> None:
             rp is None or isinstance(rp, list))
         if isinstance(rp, list):
             r.check(s, "replay_path entries have index >= after_index",
-                all(e.get("index", -1) >= 1 for e in rp))
+                _tl_builtins.all(e.get("index", -1) >= 1 for e in rp))
         r.check(s, "recovery_slot staged",
             persistent._tl_recovery_slot is not None)
 

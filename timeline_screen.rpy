@@ -195,7 +195,7 @@ screen timeline():
                     null xsize 16
 
                 python:
-                    _tl_playthrough_new = sum(
+                    _tl_playthrough_new = _tl_builtins.sum(
                         1 for _n in _tl_history if _tl_node_has_new(_n))
                     _tl_show_locked  = _tl_locked_count > 0 or _tl_playthrough_new > 0
 

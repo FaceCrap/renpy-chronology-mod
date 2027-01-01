@@ -64,7 +64,7 @@ def _tl_normalize_img_name(value):  # type: (Any) -> Optional[str]
     if isinstance(value, (tuple, list)):
         if value and isinstance(value[0], (tuple, list)):
             value = value[0]
-        if value and all(isinstance(x, _tl_text_types) for x in value):
+        if value and _tl_builtins.all(isinstance(x, _tl_text_types) for x in value):
             return " ".join(value)
         return None
     if isinstance(value, _tl_text_types):
@@ -130,7 +130,7 @@ def _tl_img_name_is_movie(img_name):  # type: (Optional[str]) -> bool
         for attr in ("filename", "files", "_files"):
             val = getattr(disp, attr, None)
             if isinstance(val, (tuple, list)):
-                if any(isinstance(item, _tl_text_types) and item.lower().endswith(".webm") for item in val):
+                if _tl_builtins.any(isinstance(item, _tl_text_types) and item.lower().endswith(".webm") for item in val):
                     cache[img_name] = True
                     return True
             elif isinstance(val, _tl_text_types) and val.lower().endswith(".webm"):
@@ -305,7 +305,7 @@ def _tl_render_asset_thumb_bytes(img_name, width=None, height=None, fit_mode="co
                 return f.read()
         finally:
             try:
-                os.unlink(tmp_path)
+                renpy.os.unlink(tmp_path)
             except Exception:
                 pass
     except Exception as e:

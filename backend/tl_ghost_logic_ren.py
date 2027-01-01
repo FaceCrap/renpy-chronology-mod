@@ -237,7 +237,7 @@ def _tl_should_cluster(prev_ghost, new_conds):  # type: (dict, List[str]) -> boo
                     _tl_log("TL cluster: no shared vars {} vs {} → no cluster".format(
                         set(ra), set(rb)))
                 return False
-            overlap = all(ra[v] & rb[v] for v in shared_vars)
+            overlap = _tl_builtins.all(ra[v] & rb[v] for v in shared_vars)
             if overlap:
                 if TL_DEBUG_GHOST:
                     _tl_log("TL cluster: regions overlap {} & {} → no cluster".format(
@@ -331,7 +331,7 @@ def _tl_build_ghost_payload(if_node, taken_index, context_img=None):  # type: (A
         return None
 
     affecting_vars = _tl_extract_vars_from_conditions(conditions)
-    if not affecting_vars and any(c not in ("True", "False", "None") for c in conditions):
+    if not affecting_vars and _tl_builtins.any(c not in ("True", "False", "None") for c in conditions):
         _tl_log("TL ghost payload: no vars extracted from conditions={} key=({},{})".format(
             conditions,
             getattr(if_node, "filename", "?"),
@@ -389,7 +389,7 @@ def _tl_collect_if_run(start_if_node):  # type: (Any) -> list
             seqs.append((imgs, vis))
         payload["branch_img_seqs"] = seqs
         payload["context_img"] = context_img
-        payload["all_branches_exit"] = all(
+        payload["all_branches_exit"] = _tl_builtins.all(
             _tl_branch_exits_before_next(blk)
             for _, blk in entries if blk
         )
@@ -407,7 +407,7 @@ def _tl_partition_if_run(run):  # type: (list) -> list
             prev["_regions"].extend(m.get("_regions") or [])
         jump_cluster = (
             payload.get("all_branches_exit") and
-            all(p.get("all_branches_exit") for p in current)
+            _tl_builtins.all(p.get("all_branches_exit") for p in current)
         )
         if _tl_should_cluster(prev, payload.get("conditions") or []) or jump_cluster:
             current.append(payload)
@@ -463,7 +463,7 @@ def _tl_emit_ghost_cluster(group, cluster_with_prev):  # type: (list, bool) -> N
         else:
             sibling_imgs = set().union(*(img_sets[j] for j in range(len(trunc)) if j != branch_idx))
             cands = [(img, lbl) for img, lbl in imgs if not _tl_img_name_is_movie(img)]
-            chosen = next((img for img, _ in cands if img not in sibling_imgs), None)
+            chosen = _tl_builtins.next((img for img, _ in cands if img not in sibling_imgs), None)
             branch_imgs.append(chosen or (cands[0][0] if cands else context_img))
     if TL_DEBUG_GHOST:
         _tl_log("TL ghost cluster_imgs: {}".format(branch_imgs))
@@ -628,7 +628,7 @@ def _tl_notify_branch(run, taken_index, pre_taken_seen=None):  # type: (Optional
         ## ⎇ icon-only: at least one non-taken branch in the cluster is locked.
         ## When taken_global_idx is None (no branch taken, e.g. unsatisfied standalone
         ## if), all branches are candidates — still notify if any are locked.
-        locked = sum(
+        locked = _tl_builtins.sum(
             1 for i, seen_fn in enumerate(all_seen_fns)
             if i != taken_global_idx and not _tl_eval_seen_fn(seen_fn)
         )

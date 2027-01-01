@@ -108,7 +108,7 @@ def _replay_entries(hist):  # type: (list) -> List[dict]
     ]
 
 def _stage_menu_replay(hist, node_index, option_index):  # type: (list, int, int) -> None
-    prev_node = next((n for n in hist if n["index"] == node_index - 1), None)
+    prev_node = _tl_builtins.next((n for n in hist if n["index"] == node_index - 1), None)
     persistent._tl_replay_path   = _replay_entries(hist)
     persistent._tl_replay_target = {"node_index": node_index, "option_index": option_index}
     persistent._tl_prev_thumb    = prev_node["thumb_bytes"] if prev_node else None
@@ -144,7 +144,7 @@ def _find_slot(node_index, hist, context):  # type: (int, list, list) -> Optiona
     import os
     save_dir = renpy.config.savedir
 
-    target_node = next((node for node in hist if node["index"] == node_index), None)
+    target_node = _tl_builtins.next((node for node in hist if node["index"] == node_index), None)
     ast_key     = _tl_node_menu_site_key(target_node) if target_node else None
     pre_slot    = _tl_find_pre_save(node_index, context, ast_key)
     if pre_slot:
@@ -192,7 +192,7 @@ def _tl_jump(node_index=None, option_index=None, chapter_label=None):  # type: (
         chap_marker = None
         after_index = None
         if is_chapter:
-            chap_marker = next(
+            chap_marker = _tl_builtins.next(
                 (m for m in store._tl_chapter_markers if m["end_label"] == chapter_label),
                 None)
             after_index = chap_marker["after_index"] if chap_marker else len(hist)
@@ -246,7 +246,7 @@ def _tl_cancel_jump():  # type: () -> Optional[str]
                 thumb_cache[cache_key] = node["thumb_bytes"]
                 node["thumb_bytes"] = None
                 while len(thumb_cache) > TL_THUMB_CACHE_MAX:
-                    thumb_cache.pop(next(iter(thumb_cache)))
+                    thumb_cache.pop(_tl_builtins.next(_tl_builtins.iter(thumb_cache)))
     except Exception as exc:
         _tl_log("TL cancel thumb cache error: {}".format(exc))
 

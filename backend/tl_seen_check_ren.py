@@ -171,7 +171,7 @@ def _tl_make_seen_fn(block):  # type: (Optional[list]) -> tuple
                 ## Plain shows like `show eileen happy` are character overlays shared
                 ## across many branches — branch-ambiguous, skip them.
                 ## _seen_images stores raw imspec parts as-is, so no eval needed.
-                if any("(" in p for p in parts):
+                if _tl_builtins.any("(" in p for p in parts):
                     show_best = ("image", parts)
         elif node_type == "Jump":
             target = getattr(node, "target", None)

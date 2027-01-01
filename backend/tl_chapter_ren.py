@@ -75,7 +75,7 @@ def _tl_chapter_marker_exists(markers, chapter, after_idx):  # type: (list, str,
     Return True if a marker for (chapter, after_idx) already exists.
     Used to deduplicate label callbacks that fire multiple times.
     """
-    return any(
+    return _tl_builtins.any(
         m["after_index"] == after_idx and m["chapter_name"] == chapter
         for m in markers
     )
@@ -88,7 +88,7 @@ def _tl_timeline_items(history, markers, cols):  # type: (list, list, int) -> li
     """
     ends = {}
     for m in markers:
-        at = min(m["after_index"], len(history))
+        at = _tl_builtins.min(m["after_index"], len(history))
         ends.setdefault(at, []).append(("divider", m["chapter_name"], m["end_label"]))
 
     items = list(ends.get(0, []))
@@ -107,10 +107,10 @@ def _tl_rollback_timeline(history, context, markers, label, chapters):  # type: 
     end identified by `label`. Returns (history, context, markers) sliced
     to after_index. Returns originals unchanged if label is not found.
     """
-    chapter = next((ch for ch, lbl in chapters.items() if lbl == label), None)
+    chapter = _tl_builtins.next((ch for ch, lbl in chapters.items() if lbl == label), None)
     if not chapter:
         return history, context, markers
-    marker = next((m for m in markers if m["chapter_name"] == chapter), None)
+    marker = _tl_builtins.next((m for m in markers if m["chapter_name"] == chapter), None)
     if not marker:
         return history, context, markers
     ai = marker["after_index"]

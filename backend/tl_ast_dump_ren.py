@@ -26,9 +26,9 @@ def _tl_cfg_dump_ast(labels=None, outfile=None):  # type: (Optional[List[str]], 
     """
     import renpy.ast as _rast
 
-    _moddir = os.path.join(renpy.config.gamedir, _TL_MOD_PREFIX)
+    _moddir = renpy.os.path.join(renpy.config.gamedir, _TL_MOD_PREFIX)
     if outfile is None:
-        outfile = os.path.join(_moddir, "cfg", "full_ast.json")
+        outfile = renpy.os.path.join(_moddir, "cfg", "full_ast.json")
 
     _namemap = renpy.game.script.namemap
 
@@ -51,7 +51,7 @@ def _tl_cfg_dump_ast(labels=None, outfile=None):  # type: (Optional[List[str]], 
         if isinstance(val, (list, tuple)):
             _items = list(val)
             ## A flat list of AST nodes is a block — serialize recursively.
-            if _items and all(isinstance(_v, _rast.Node) for _v in _items):
+            if _items and _tl_builtins.all(isinstance(_v, _rast.Node) for _v in _items):
                 return _serialize_block(_items)
             return [_json_safe(_v) for _v in _items]
         if isinstance(val, dict):
@@ -78,7 +78,7 @@ def _tl_cfg_dump_ast(labels=None, outfile=None):  # type: (Optional[List[str]], 
             _next_lbl = _stmt_next_boundary(s)
             ## Dump all instance attributes generically; universal keys win at the end.
             d = {}
-            for _a, _v in (vars(s) if hasattr(s, "__dict__") else {}).items():
+            for _a, _v in (_tl_builtins.vars(s) if hasattr(s, "__dict__") else {}).items():
                 if _a in ("name", "next", "linenumber"):
                     continue
                 try:
@@ -198,9 +198,9 @@ def _tl_cfg_dump_ast(labels=None, outfile=None):  # type: (Optional[List[str]], 
         _tl_log("TL cfg dump: '{}' -> {} stmts".format(lname, len(block)))
 
     try:
-        _outdir = os.path.dirname(outfile)
-        if not os.path.exists(_outdir):
-            os.makedirs(_outdir)
+        _outdir = renpy.os.path.dirname(outfile)
+        if not renpy.os.path.exists(_outdir):
+            renpy.os.makedirs(_outdir)
         with open(outfile, "w") as _f:
             _tl_json.dump(result, _f, indent=2)
         _tl_log("TL cfg dump: written to {}".format(outfile))

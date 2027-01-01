@@ -78,7 +78,7 @@ def _tl_prune_snaps():  # type: () -> None
             path = os.path.join(folder, name)
             st = os.stat(path)
             files.append((st.st_mtime, st.st_size, path))
-        total = sum(f[1] for f in files)
+        total = _tl_builtins.sum(f[1] for f in files)
         for _mtime, size, path in sorted(files):
             if total <= TL_SNAPSHOT_CACHE_MAX_BYTES:
                 break
@@ -129,7 +129,7 @@ class _TLSnapFiles(object):
         return len(self._refs())
 
     def __iter__(self):
-        return iter(list(self._refs()))
+        return _tl_builtins.iter(list(self._refs()))
 
     def keys(self):
         return list(self._refs())
