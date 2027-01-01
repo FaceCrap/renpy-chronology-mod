@@ -90,25 +90,27 @@ When a story variable changes mid-scene, a separate toast shows what changed —
 ### Save Compatibility
 
 - **Installing mid-playthrough:** the mod starts recording from that point. Earlier choices show no history, which is expected.
-- **Removing the mod:** saves written by the current version load normally. Saves written by older versions contain a mod class: load and re-save each one with this version installed first, or add the stub below as `game/tl_tombstone.rpy` and keep it there.
+- **Removing the mod:** saves written by the current version load normally. Saves written by older versions contain a mod class: load and re-save each one with this version installed first, or copy `tools\tl_tombstone.rpy` to `game/tl_tombstone.rpy` and keep it there. *see below
 - **Snapshot files:** jump-back data lives in `_tl_cache/` in the save directory (up to 1 GB). It can be deleted; jumps then fall back to save slots. It is not part of save files, so it does not travel if you copy a single save.
-
-```renpy
-init -999 python:
-    class TLSnapshotCache(object):
-        pass
-
-    def _tl_drop_old_cache():
-        ## Only when the mod is gone; it migrates the cache itself.
-        if not hasattr(store, "_tl_get_snapshot_cache"):
-            renpy.game.log.__dict__.pop("_tl_snapshot_cache", None)
-
-    config.after_load_callbacks.append(_tl_drop_old_cache)
-```
 - **Loading a corrupted save:** history is validated and any malformed entries are dropped silently.
 
 ---
+I've revised both `tombstone.rpy` and `uninstall.rpy` and renamed them to `tl_tombstone.rpy` and `tl_disable.rpy`. A small simulation shows an old-style save loading through the new tombstone and re-saving with no reference to the mod's cache class. Neither file has been run in Ren'Py.
 
+**tl_tombstone.rpy**
+- **It never stopped being needed.** It emptied the cache but left the empty object on the log, so every re-save still required the file. It now removes that object after loading.
+- **Possible missing classes.** The changelog mentions `_TlNoRollbackList`, `_TlNoSaveList` and their `Set` versions. I couldn't tell whether any released build had them, so I added stand-ins as a precaution.
+
+**tl_disable.rpy**
+- **Screens were never hidden.** `import renpy.ast` inside the function replaced the store's `renpy` with the engine package, which has no `get_screen` or `hide_screen`. The `except` blocks hid the errors.
+- **Other callbacks could be skipped.** It removed entries from `after_load_callbacks` while Ren'Py was looping over that list.
+- **New index.** It now also removes the small snapshot index that my patch adds to saves. The `_tl_cache/` folder stays, and you can delete it by hand.
+
+**Where they go**
+- **tl_tombstone.rpy** goes directly in `game/`, outside the mod folder.
+- **tl_disable.rpy** goes with the mod, and is only needed if you want to disable it while leaving its files in place. Once `tl_disable.rpy` has run, the mod stays off across all saves. To turn it back on, remove the file, run `persistent._tl_disabled = False` in the console and restart.
+
+---
 ## Ren'Py Compatibility
 
 Requires Ren'Py 8.1+ or 7.6+ as shipped: older versions ignore the mod's `_ren.py` files, which must first be converted to `.rpy`. The background blur may not render on some Ren'Py 7 renderers, but all other features work normally. Chapter markers may not work with all Ren'Py 7 versions.
