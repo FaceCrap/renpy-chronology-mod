@@ -17,8 +17,20 @@ init -2 python:
 import os as _tl_os_ch
 import json as _tl_json_ch
 
+def _tl_chapters_path():  # type: () -> str
+    """
+    chapters.json belongs to the game, so look in the game's save folder first
+    (Ren'Py already points savedir into "Ren'Py Data" when that exists). The
+    mod folder is the fallback, for installs that ship it alongside the mod.
+    """
+    if renpy.config.savedir:
+        path = _tl_os_ch.path.join(renpy.config.savedir, "chapters.json")
+        if _tl_os_ch.path.isfile(path):
+            return path
+    return _tl_os_ch.path.join(renpy.config.gamedir, _TL_MOD_PREFIX + "chapters.json")
+
 def _tl_load_chapters():  # type: () -> dict
-    path = _tl_os_ch.path.join(renpy.config.gamedir, _TL_MOD_PREFIX + "chapters.json")
+    path = _tl_chapters_path()
     try:
         with open(path, "r") as f:
             raw = _tl_json_ch.load(f)
