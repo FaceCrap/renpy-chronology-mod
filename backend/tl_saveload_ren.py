@@ -26,20 +26,23 @@ _TL_EMPTY_PNG = (
 
 def _tl_save_no_screenshot(slot):  # type: (str) -> None
     """Call renpy.save(slot) without including a screenshot."""
-    renpy_major = getattr(renpy, "version_tuple", (7,))[0]
-    if renpy_major >= 8:
+    ## Feature test, not a version test: older 8.x releases lack this argument.
+    try:
         renpy.save(slot, include_screenshot=False, mutate_flag=False)
-    else:
-        iface = renpy.game.interface
-        assert iface is not None
+        return
+    except TypeError:
+        pass
+
+    iface = renpy.game.interface
+    assert iface is not None
+    try:
+        iface.get_screenshot = lambda: _TL_EMPTY_PNG
+        renpy.save(slot)
+    finally:
         try:
-            iface.get_screenshot = lambda: _TL_EMPTY_PNG
-            renpy.save(slot)
-        finally:
-            try:
-                del iface.get_screenshot
-            except AttributeError:
-                pass
+            del iface.get_screenshot
+        except AttributeError:
+            pass
 
 def _tl_save_slot(node_index, context):  # type: (int, list) -> str
     raw = repr(tuple(context))

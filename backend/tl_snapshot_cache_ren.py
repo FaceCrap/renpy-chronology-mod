@@ -137,6 +137,17 @@ class _TLSnapFiles(object):
     def values(self):
         return [snap for snap in (self.get(k) for k in self.keys()) if snap is not None]
 
+    def items(self):
+        for key in self.keys():
+            snap = self.get(key)
+            if snap is not None:
+                yield key, snap
+
+    def pop(self, key, default=None):
+        snap = self.get(key, default)
+        self._refs().pop(key, None)
+        return snap
+
     def clear(self):
         self._refs().clear()
 
@@ -381,6 +392,8 @@ def _tl_build_and_unfreeze(roots, ctx, log_prefix, rollback_limit):  # type: (di
     if hasattr(rb, "not_greedy"):
         rb.not_greedy = True
     new_log.log            = [rb]
+    ## A real loaded log has current set; some older rollback() code needs it.
+    new_log.current        = rb
     new_log.rollback_limit = rollback_limit
 
     _tl_transfer_snapshot_cache(new_log)
