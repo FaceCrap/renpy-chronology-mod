@@ -134,3 +134,7 @@ node.get("affecting_vars") or []
 ## Known ecosystem risk
 
 If another mod also monkey-patches `If.execute` or `Python.execute`, both mods must use the "save original and call it" pattern. This mod uses the correct pattern. Whether other mods do is outside this mod's control — this is an unavoidable Ren'Py ecosystem constraint with no mitigation available at the mod level.
+
+## Reload
+
+The `If.execute`, `Python.execute`, `renpy.exports.menu` and `label_callback` patches can outlive the store across a reload. Each registers a `config.quit_callbacks` entry that puts the original back. Any new engine patch must do the same.

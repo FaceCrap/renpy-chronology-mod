@@ -444,3 +444,10 @@ def _tl_python_execute_patched(self):  # type: (Any) -> None
     _tl_py_post_var_diff(snap)
 
 _tl_route_renpy_ast.Python.execute = _tl_python_execute_patched
+
+## Class attributes survive a reload (Shift+R) but the store doesn't, so the
+## wrapper would break Ren'Py's own startup scripts. Put the original back.
+def _tl_restore_python_execute():
+    _tl_route_renpy_ast.Python.execute = _tl_route_orig_python_execute
+
+renpy.config.quit_callbacks.append(_tl_restore_python_execute)

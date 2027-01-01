@@ -247,6 +247,12 @@ if not getattr(renpy.exports.menu, "_tl_wrapped", False):
     setattr(_tl_exports_wrapper, "_tl_wrapped", True)
     renpy.exports.menu = _tl_exports_wrapper
 
+    ## Survives a reload (the store doesn't), so put the original back first.
+    def _tl_restore_exports_menu():
+        renpy.exports.menu = _tl_original_exports_menu
+
+    renpy.config.quit_callbacks.append(_tl_restore_exports_menu)
+
 def _tl_replay_pick(n_index, items, path, target):  # type: (int, list, Optional[list], Optional[dict]) -> Optional[tuple]
     """
     During replay, return (chosen_index, choice_value) for the current node, or None
@@ -394,6 +400,11 @@ if _tl_chapters and not hasattr(renpy.config, "label_callbacks"):
         _tl_chapter_label_cb(label_name, abnormal)
 
     renpy.config.label_callback = _tl_label_callback_chain
+
+    def _tl_restore_label_callback():
+        renpy.config.label_callback = _tl_prev_label_callback
+
+    renpy.config.quit_callbacks.append(_tl_restore_label_callback)
 
 
 """renpy

@@ -578,6 +578,13 @@ def _tl_if_execute_patched(self):  # type: (Any) -> None
 
 _tl_renpy_ast.If.execute = _tl_if_execute_patched
 
+## Class attributes survive a reload (Shift+R) but the store doesn't, so the
+## wrapper would break Ren'Py's own startup scripts. Put the original back.
+def _tl_restore_if_execute():
+    _tl_renpy_ast.If.execute = _tl_orig_if_execute
+
+renpy.config.quit_callbacks.append(_tl_restore_if_execute)
+
 ## ── Branch notification ───────────────────────────────────────────────────
 
 def _tl_notify_branch(run, taken_index, pre_taken_seen=None):  # type: (Optional[list], Optional[int], Optional[bool]) -> None
