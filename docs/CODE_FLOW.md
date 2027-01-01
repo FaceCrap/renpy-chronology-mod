@@ -126,6 +126,7 @@ Chapter loading helpers.
 - `_tl_load_chapters()` — load chapter definitions from that file
 - `_tl_dedup_chapters(raw)` — deduplicate chapter list
 - `_tl_chapter_marker_exists(markers, chapter, after_idx)` — check if a chapter-end marker exists
+- `_tl_timeline_items(history, markers, cols)` — lay out card rows and chapter dividers
 - `_tl_rollback_timeline(history, context, markers, label, chapters)` — trim history to a chapter boundary
 
 ### `backend/tl_menu_location_ren.py`

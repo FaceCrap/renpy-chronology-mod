@@ -520,8 +520,5 @@ if _tl_chapters and hasattr(config, "label_callbacks"):
             {"chapter_name": chapter, "end_label": label_name,
                 "after_index": after_idx}
         ]
-        ## Mark the last history node — ties divider position to a specific node
-        if store._tl_history:
-            store._tl_history[-1]["chapter_end"] = chapter
         _tl_log("TL chapter end: '{}' after_index={}".format(chapter, after_idx))
     config.label_callbacks.append(_tl_chapter_label_cb)

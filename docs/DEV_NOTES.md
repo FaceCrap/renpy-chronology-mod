@@ -282,6 +282,7 @@ Chapter metadata loading, deduplication, marker tracking, and timeline rollback.
 | `_tl_load_chapters` | `() → dict` | Loads that file; skips `_`-prefixed keys; deduplicates labels (first occurrence wins); returns `{chapter_name: end_label}`. |
 | `_tl_dedup_chapters` | `(raw) → dict` | Deduplicates a `{chapter_name: end_label}` dict by dropping any chapter whose label has already appeared. |
 | `_tl_chapter_marker_exists` | `(markers, chapter, after_idx) → bool` | Returns True if a marker for `(chapter_name, after_index)` already exists in the list. |
+| `_tl_timeline_items` | `(history, markers, cols) → list` | Card rows and chapter dividers in order, placed by each marker's `after_index`; chapters without menus share a position and each keep a divider. |
 | `_tl_rollback_timeline` | `(history, context, markers, label, chapters) → (list, list, list)` | Rolls back history/context/markers to the state at the chapter end identified by label; returns originals unchanged if label not found. |
 
 ---

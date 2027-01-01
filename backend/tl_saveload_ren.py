@@ -151,7 +151,9 @@ def _find_slot(node_index, hist, context):  # type: (int, list, list) -> Optiona
         return pre_slot
 
     hist_by_idx   = {node["index"]: node for node in hist}
-    marker_by_idx = {marker["after_index"]: marker for marker in store._tl_chapter_markers}
+    markers_by_idx = {}
+    for marker in store._tl_chapter_markers:
+        markers_by_idx.setdefault(marker["after_index"], []).append(marker)
 
     for idx in range(node_index - 1, -1, -1):
         hist_node = hist_by_idx.get(idx)
@@ -163,8 +165,7 @@ def _find_slot(node_index, hist, context):  # type: (int, list, list) -> Optiona
             if os.path.exists(os.path.join(save_dir, chk_slot + "-LT1.save")):
                 return chk_slot
 
-        chap_marker = marker_by_idx.get(idx)
-        if chap_marker:
+        for chap_marker in reversed(markers_by_idx.get(idx, [])):
             slot_name = _tl_chap_end_slot_name(chap_marker["end_label"], context, idx)
             exists, full_slot = _tl_chap_slot_exists(slot_name)
             if exists:
