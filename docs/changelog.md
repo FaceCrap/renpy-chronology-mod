@@ -14,6 +14,7 @@ that is present in the codebase but not yet committed.
 
 ### Fixes
 
+- Game colours in short (`#rgb`) or 8-digit form no longer crash the theme or produce invalid accent colours.
 - Chapter dividers are placed from the chapter markers, so chapters without menus no longer overwrite each other's dividers or push them out of order.
 - The `store.menu` hook is re-applied at `init 999` if another script replaced it, without recording a choice twice.
 - A `FontGroup` game font is merged instead of nested (`TypeError: argument of type 'FontGroup' is not iterable`).

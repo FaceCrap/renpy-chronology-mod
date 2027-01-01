@@ -10,9 +10,8 @@
 init python:
     # ── Contrast helpers ───────────────────────────────────────────────────
     def hex_to_rgb(hex_color):
-        """Convert #rrggbb to (r,g,b) 0–255."""
-        hex_color = hex_color.lstrip("#")
-        return tuple(int(hex_color[i:i+2], 16) for i in (0, 2, 4))
+        """Any colour Ren'Py accepts (#rgb, #rrggbbaa, Color, tuple) to (r,g,b)."""
+        return tuple(Color(hex_color)[:3])
 
     def relative_luminance(rgb):
         """Return relative luminance for contrast calculation (0–1)."""
@@ -40,14 +39,18 @@ init python:
         for c in candidates:
             if not c:
                 continue
-            rgb = hex_to_rgb(c)
+            try:
+                rgb = hex_to_rgb(c)
+            except Exception:
+                continue  # not a colour: try the next candidate
             if rgb == (255,255,255):  # skip pure white
                 continue
 
             # check contrast against all backgrounds
             ok = all(contrast_ratio(rgb, hex_to_rgb(bg)) >= 3.0 for bg in bg_colors)
             if ok:
-                return c
+                ## Always #rrggbb: alpha digits are appended to this below.
+                return "#%02x%02x%02x" % rgb
 
         return fallback  # nothing suitable found
 
