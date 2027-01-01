@@ -330,3 +330,8 @@ These approaches are preserved in git stashes but are not present in the current
 - **Hint engine** — `tools/hint_engine.py`. Standalone solve-first prototype; symbolic walk from start label, grouped path output.
 - **CF delta attribution** — `backend/tl_cf_delta.rpy`. Guard-aware CFG-based variable delta attribution per menu arm. Approach abandoned.
 - **Var delta reachable map** — `backend/tl_var_delta.rpy`. Offline reachable-write map builder. Approach abandoned.
+
+## Reload and font transforms
+
+- Engine patches (`If.execute`, `Python.execute`, `renpy.exports.menu`, `label_callback`) are undone by `quit_callbacks` before a reload and reapplied by init code.
+- `_tl_guard_font_transforms()` runs at each interaction and wraps `config.font_transforms` entries for `FontGroup` safety.

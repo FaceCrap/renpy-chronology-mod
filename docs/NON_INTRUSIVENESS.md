@@ -73,6 +73,8 @@ store.menu         = _tl_store_wrapper
 
 ## Config mutations
 
+- `config.start_interact_callbacks.append(_tl_guard_font_transforms)` and the `config.quit_callbacks` restore functions described under Reload.
+
 ### `config.skipping`
 
 **File:** `timeline_hooks_ren.py` / `backend/tl_saveload_ren.py`
