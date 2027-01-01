@@ -14,6 +14,7 @@ that is present in the codebase but not yet committed.
 
 ### Fixes
 
+- Ren'Py 8.0: missing `config` settings no longer raise, and chapter dividers use `config.label_callback`.
 - Game colours in short (`#rgb`) or 8-digit form no longer crash the theme or produce invalid accent colours.
 - Chapter dividers are placed from the chapter markers, so chapters without menus no longer overwrite each other's dividers or push them out of order.
 - The `store.menu` hook is re-applied at `init 999` if another script replaced it, without recording a choice twice.

@@ -191,7 +191,7 @@ init python:
             fg.add("DejaVuSans.ttf", _start, _end)
 
         ## gui fonts can be an alias from config.font_name_map, which add() rejects.
-        base = getattr(config, "font_name_map", {}).get(base, base)
+        base = getattr(renpy.config, "font_name_map", {}).get(base, base)
 
         if not isinstance(base, FontGroup):
             return fg.add(base, 0, 0x10FFFF)

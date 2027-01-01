@@ -383,6 +383,18 @@ init 999 python:
 """
 _tl_hook_store_menu()
 
+## Older Ren'Py has one label_callback slot. Chain it late, after the game has
+## set its own.
+if _tl_chapters and not hasattr(renpy.config, "label_callbacks"):
+    _tl_prev_label_callback = renpy.config.label_callback
+
+    def _tl_label_callback_chain(label_name, abnormal):
+        if _tl_prev_label_callback:
+            _tl_prev_label_callback(label_name, abnormal)
+        _tl_chapter_label_cb(label_name, abnormal)
+
+    renpy.config.label_callback = _tl_label_callback_chain
+
 
 """renpy
 init 0 python:
@@ -489,9 +501,8 @@ config.start_callbacks.append(_tl_on_game_start)
 config.after_load_callbacks.append(_tl_on_load)
 config.interact_callbacks.append(_tl_interact_callback)
 
-## Register chapter end label dispatcher (no-op if chapters.json is absent or
-## RenPy version predates config.label_callbacks, added in 7.6/8.1).
-if _tl_chapters and hasattr(config, "label_callbacks"):
+## Register chapter end label dispatcher (no-op if chapters.json is absent).
+if _tl_chapters:
     _tl_label_to_chapter = {v: k for k, v in _tl_chapters.items()}
     def _tl_chapter_label_cb(label_name, abnormal):
         chapter = _tl_label_to_chapter.get(label_name)
@@ -521,4 +532,7 @@ if _tl_chapters and hasattr(config, "label_callbacks"):
                 "after_index": after_idx}
         ]
         _tl_log("TL chapter end: '{}' after_index={}".format(chapter, after_idx))
-    config.label_callbacks.append(_tl_chapter_label_cb)
+    ## renpy.config, because the store's config raises a plain Exception (not
+    ## AttributeError) for settings an older Ren'Py doesn't have.
+    if hasattr(renpy.config, "label_callbacks"):
+        renpy.config.label_callbacks.append(_tl_chapter_label_cb)
