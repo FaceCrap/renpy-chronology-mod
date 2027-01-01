@@ -98,7 +98,7 @@ The mod appends its own callbacks:
 - `config.after_load_callbacks.append(_tl_on_load)`
 - `config.after_load_callbacks.append(_tl_validate_on_load)`
 - `config.interact_callbacks.append(_tl_interact_callback)`
-- `config.label_callbacks.append(_tl_chapter_label_cb)`
+- `config.label_callbacks.append(_tl_chapter_label_cb)`; on Ren'Py older than 8.1 / 7.6, `config.label_callback` is replaced at `init 999` by a function that calls the game's callback first
 
 These are append-only — existing callbacks are unaffected.
 

@@ -369,11 +369,12 @@ Menu interception, save callbacks, replay wrapper, and ghost card hook. Runs at 
 | `_tl_record_before` | `(items) → dict or None` | Fires before each menu: evaluates each item's condition (`entry[1]`) to filter available options into `node["options"]` (prompt detected by `block is None`), creates/reuses node with location/AST key/thumbnail, handles replay reuse; called by menu wrappers. |
 | `_tl_record_after` | `(node, chosen_label=None, chosen_index=None) → None` | Fires after choice: records chosen index (prefers index identity over label), extends `_tl_context`. |
 | `_tl_exports_wrapper` | `(items, set=None, args=None, kwargs=None, item_arguments=None) → choice` | Wraps `renpy.exports.menu`; calls `_tl_record_before`, delegates to original, calls `_tl_record_after`. |
-| `_tl_store_wrapper` | `(items) → choice` | Wraps `renpy.store.menu`; handles replay interception (auto-pick at target, skip through path), shadow path match/consume, choice recording. |
+| `_tl_store_wrapper` | `(items, *args, **kwargs) → choice` | Wraps `renpy.store.menu`; handles replay interception (auto-pick at target, skip through path), shadow path match/consume, choice recording. |
+| `_tl_hook_store_menu` | `() → None` | Installs `_tl_store_wrapper` over whatever `store.menu` is, unless already hooked. Runs early and again at `init 999`; a depth guard records each choice once. |
 | `_tl_on_game_start` | `() → None` | Registered `start_callback`; clears replay state; writes `_ch_start` save. |
 | `_tl_on_load` | `() → None` | Registered `after_load_callback`; if `_tl_synthetic_jump` is set, hides all `config.overlay_screens` (clears `restarting=True` stale ScreenDisplayables left by `before_restart()` during unfreeze) then calls `_tl_unfreeze_from_snapshot` (never returns); otherwise clears stale replay state or resumes valid replay; reconstructs `store._tl_shadow_path` from `persistent._tl_replay_path`; migrates img_names. |
 | `_tl_interact_callback` | `() → None` | Registered `interact_callback`; flushes all accumulated var changes via `_tl_flush_var_changes()` (batched since last interact). |
-| `_tl_chapter_label_cb` | `(label_name, abnormal) → None` | Registered `label_callback`; fires when any chapter end label is reached; records `{chapter_name, end_label, after_index}` marker; captures and caches a chapter snapshot via `_tl_capture_snapshot` / `_tl_cache_chapter_snapshot`. |
+| `_tl_chapter_label_cb` | `(label_name, abnormal) → None` | Registered in `config.label_callbacks`, or chained onto `config.label_callback` on Ren'Py older than 8.1 / 7.6; fires when any chapter end label is reached; records `{chapter_name, end_label, after_index}` marker; captures and caches a chapter snapshot via `_tl_capture_snapshot` / `_tl_cache_chapter_snapshot`. |
 
 ---
 
@@ -507,10 +508,10 @@ Design tokens, color contrast helpers, styles, and hover gradient generation.
 
 | Function | Signature | Description |
 |----------|-----------|-------------|
-| `hex_to_rgb` | `(hex_color) → tuple` | Converts `#rrggbb` to `(r, g, b)` 0–255. |
+| `hex_to_rgb` | `(hex_color) → tuple` | Converts any colour `Color()` accepts to `(r, g, b)` 0–255. |
 | `relative_luminance` | `(rgb) → float` | WCAG relative luminance 0–1 from an RGB tuple. |
 | `contrast_ratio` | `(rgb1, rgb2) → float` | WCAG contrast ratio 1–21 between two RGB tuples. |
-| `pick_accent_color` | `(bg_colors, fallback="#e8c97e") → str` | Chooses a readable accent from gui color attributes; contrast-checks against backgrounds; returns `#rrggbb`. |
+| `pick_accent_color` | `(bg_colors, fallback="#e8c97e") → str` | Chooses a readable accent from gui color attributes, skipping invalid values; contrast-checks against backgrounds; always returns `#rrggbb`. |
 | `_tl_make_hover_gradient` | `(color_hex, center_w=100, edge_w=50, base_hex=None) → Frame` | Generates a horizontal gradient displayable; center is solid, edges fade; `base_hex` triggers Porter-Duff pre-blending so edges match the button's normal background. |
 | `_tl_noise_bg` | `() → Solid` | Returns the noise overlay displayable. |
 

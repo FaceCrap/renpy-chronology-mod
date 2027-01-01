@@ -111,7 +111,7 @@ init -999 python:
 
 ## Ren'Py Compatibility
 
-Should work with most Ren'Py 7 and 8 versions. The background blur may not render on some Ren'Py 7 renderers, but all other features work normally. Chapter markers may not work with all Ren'Py 7 versions.
+Requires Ren'Py 8.1+ or 7.6+ as shipped: older versions ignore the mod's `_ren.py` files, which must first be converted to `.rpy`. The background blur may not render on some Ren'Py 7 renderers, but all other features work normally. Chapter markers may not work with all Ren'Py 7 versions.
 
 ---
 
