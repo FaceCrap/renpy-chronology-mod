@@ -14,6 +14,7 @@ that is present in the codebase but not yet committed.
 
 ### Fixes
 
+- The `store.menu` hook is re-applied at `init 999` if another script replaced it, without recording a choice twice.
 - A `FontGroup` game font is merged instead of nested (`TypeError: argument of type 'FontGroup' is not iterable`).
 - The mod folder is detected (`_TL_MOD_PREFIX`), so renaming it no longer breaks fonts, `chapters.json`, `debug.txt` or game-file filtering.
 - Saving works where `renpy.save()` has no `include_screenshot`, and jumps no longer fail on the missing `log.current` (seen on Ren'Py 8.1.3).
