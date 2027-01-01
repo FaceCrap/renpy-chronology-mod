@@ -14,6 +14,7 @@ that is present in the codebase but not yet committed.
 
 ### Fixes
 
+- A font transform that only handles filenames (URM's) no longer crashes on `FontGroup` text.
 - Reloading (Shift+R) no longer crashes: the `If.execute`, `Python.execute` and menu patches are removed on shutdown.
 - Ren'Py 8.0: missing `config` settings no longer raise, and chapter dividers use `config.label_callback`.
 - Game colours in short (`#rgb`) or 8-digit form no longer crash the theme or produce invalid accent colours.

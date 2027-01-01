@@ -138,3 +138,7 @@ If another mod also monkey-patches `If.execute` or `Python.execute`, both mods m
 ## Reload
 
 The `If.execute`, `Python.execute`, `renpy.exports.menu` and `label_callback` patches can outlive the store across a reload. Each registers a `config.quit_callbacks` entry that puts the original back. Any new engine patch must do the same.
+
+## Font transforms
+
+Every entry in `config.font_transforms` is wrapped so that one which raises on a `FontGroup` returns it unchanged. Filenames pass through as before.

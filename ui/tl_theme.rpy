@@ -208,6 +208,31 @@ init python:
     _tl_fontgroup      = _tl_make_fontgroup(_tl_font_reg,  _TL_MOD_PREFIX + "fonts/Inter-Regular.ttf")
     _tl_bold_fontgroup = _tl_make_fontgroup(_tl_font_bold, _TL_MOD_PREFIX + "fonts/Inter-Bold.ttf")
 
+    def _tl_guard_font_transform(transform):
+        """
+        Ren'Py passes a FontGroup to font transforms as it is, and some (URM's)
+        only handle filenames. Leave the group alone when they fail.
+        """
+        def guarded(font):
+            if not isinstance(font, FontGroup):
+                return transform(font)
+            try:
+                return transform(font)
+            except Exception:
+                return font
+
+        guarded._tl_guarded = True
+        return guarded
+
+    def _tl_guard_font_transforms():
+        transforms = getattr(renpy.config, "font_transforms", {})
+        for name, transform in list(transforms.items()):
+            if not getattr(transform, "_tl_guarded", False):
+                transforms[name] = _tl_guard_font_transform(transform)
+
+    ## Checked at every interaction: a mod may register its transform late.
+    config.start_interact_callbacks.append(_tl_guard_font_transforms)
+
 
 style tl_base is text:
     font _tl_fontgroup
