@@ -71,7 +71,7 @@ Hints persist across saves and loads. They clear as each matching choice is reac
 
 If the mod is configured with your game's chapters, the timeline shows a divider at the end of each chapter. Clicking the divider jumps directly to that chapter's ending — useful for catching up on a new update without replaying everything.
 
-`chapters.json` is read from the game's save folder (`Ren'Py Data/<game>/` if you use one), or from the mod folder if the save folder has none. Keep it in the save folder if you share one copy of the mod between games through links.
+`chapters.json` is read from the first of these that has it: the `Ren'Py Data` folder next to `game/`, the game's save folder, or the mod folder. Keep it in one of the first two if you share one copy of the mod between games through links.
 
 ### Route Tracker
 

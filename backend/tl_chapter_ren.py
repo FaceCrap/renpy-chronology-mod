@@ -19,15 +19,20 @@ import json as _tl_json_ch
 
 def _tl_chapters_path():  # type: () -> str
     """
-    chapters.json belongs to the game, so look in the game's save folder first
-    (Ren'Py already points savedir into "Ren'Py Data" when that exists). The
-    mod folder is the fallback, for installs that ship it alongside the mod.
+    chapters.json belongs to the game, not the (possibly shared) mod. In order:
+      1. "Ren'Py Data" next to the game folder
+      2. the game's save folder
+      3. the mod folder, for installs that ship it alongside the mod
+    Only a "Ren'Py Data" beside game/ counts for 1: one further up is shared
+    between games, and their saves are still separated by 2.
     """
-    if renpy.config.savedir:
-        path = _tl_os_ch.path.join(renpy.config.savedir, "chapters.json")
-        if _tl_os_ch.path.isfile(path):
-            return path
-    return _tl_os_ch.path.join(renpy.config.gamedir, _TL_MOD_PREFIX + "chapters.json")
+    join = _tl_os_ch.path.join
+    for folder in (join(renpy.config.basedir, "Ren'Py Data"), renpy.config.savedir):
+        if folder:
+            path = join(folder, "chapters.json")
+            if _tl_os_ch.path.isfile(path):
+                return path
+    return join(renpy.config.gamedir, _TL_MOD_PREFIX + "chapters.json")
 
 def _tl_load_chapters():  # type: () -> dict
     path = _tl_chapters_path()

@@ -51,6 +51,7 @@ _store.persistent = _persistent
 # renpy stub
 _renpy = types.ModuleType("renpy")
 _renpy.config = types.SimpleNamespace(
+    basedir=_root,
     gamedir=_root,
     savedir=_root,
     skipping=False,
