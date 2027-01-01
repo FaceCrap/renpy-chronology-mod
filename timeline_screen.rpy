@@ -448,7 +448,7 @@ screen tl_chapter_divider(chapter_name, end_label):
 
     button:
         xfill True
-        padding (0, 48, 0, 48)
+        padding (0, 0, 0, 0)
         background None
         hover_background None
         action [Function(_tl_jump, chapter_label=end_label),
