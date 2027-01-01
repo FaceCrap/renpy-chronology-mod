@@ -88,7 +88,21 @@ When a story variable changes mid-scene, a separate toast shows what changed —
 ### Save Compatibility
 
 - **Installing mid-playthrough:** the mod starts recording from that point. Earlier choices show no history, which is expected.
-- **Removing the mod:** existing saves load normally. Ren'Py ignores the unused `_tl_*` variables. A `_tl_thumbs.pkl` file in the save directory can be deleted manually — it is only used by the mod.
+- **Removing the mod:** saves written by the current version load normally. Saves written by older versions contain a mod class: load and re-save each one with this version installed first, or add the stub below as `game/tl_tombstone.rpy` and keep it there.
+- **Snapshot files:** jump-back data lives in `_tl_cache/` in the save directory (up to 1 GB). It can be deleted; jumps then fall back to save slots. It is not part of save files, so it does not travel if you copy a single save.
+
+```renpy
+init -999 python:
+    class TLSnapshotCache(object):
+        pass
+
+    def _tl_drop_old_cache():
+        ## Only when the mod is gone; it migrates the cache itself.
+        if not hasattr(store, "_tl_get_snapshot_cache"):
+            renpy.game.log.__dict__.pop("_tl_snapshot_cache", None)
+
+    config.after_load_callbacks.append(_tl_drop_old_cache)
+```
 - **Loading a corrupted save:** history is validated and any malformed entries are dropped silently.
 
 ---

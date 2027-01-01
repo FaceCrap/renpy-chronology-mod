@@ -8,3 +8,4 @@ docs/Experiments/
 tools/experiments/
 pyrightconfig.json
 cfg/
+*.patch

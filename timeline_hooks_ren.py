@@ -121,8 +121,8 @@ def _tl_record_before(items):  # type: (list) -> Optional[dict]
     ast_key, location, node_type = _tl_resolve_node_location()
 
     ## Snapshot for synthetic jump — captured before the menu fires so get_roots()
-    ## does not yet include this node. Stored in renpy.game.log._tl_snapshot_cache
-    ## (not in the store) so it travels with every save without appearing in roots.
+    ## does not yet include this node. Written to a file in
+    ## the save folder; the save itself only records its name and hash.
     snap = None
     if not persistent._tl_replaying:
         try:
@@ -189,7 +189,10 @@ def _tl_record_before(items):  # type: (list) -> Optional[dict]
     node["img_name"] = _tl_resolve_img_name(ast_key, location)
     _tl_capture_thumb(node, ast_key)
 
-    _tl_history = _tl_history + [node]
+    ## In-place append. Replacing the list (`_tl_history + [node]`) makes every
+    ## Rollback keep its own full copy of the growing history, which is O(n^2)
+    ## inside the save. RevertableList.append() records only the delta.
+    _tl_history.append(node)
     if snap is not None:
         _tl_cache_menu_snapshot(node["index"], snap)
     _tl_node_count += 1
