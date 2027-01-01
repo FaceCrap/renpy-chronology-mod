@@ -18,7 +18,7 @@ import os as _tl_os_ch
 import json as _tl_json_ch
 
 def _tl_load_chapters():  # type: () -> dict
-    path = _tl_os_ch.path.join(renpy.config.gamedir, "renpy-chronology-mod", "chapters.json")
+    path = _tl_os_ch.path.join(renpy.config.gamedir, _TL_MOD_PREFIX + "chapters.json")
     try:
         with open(path, "r") as f:
             raw = _tl_json_ch.load(f)
