@@ -275,13 +275,14 @@ def _tl_hook_store_menu():  # type: () -> None
         return
     inner = renpy.store.menu
 
-    def _tl_store_wrapper(items):
+    def _tl_store_wrapper(items, *args, **kwargs):
+        ## Forward extra arguments: a replacement may accept more than items.
         ## A replacement may still call the earlier hook: record only once.
         if _tl_menu_depth[0]:
-            return inner(items)
+            return inner(items, *args, **kwargs)
         _tl_menu_depth[0] += 1
         try:
-            return _tl_store_menu(items, inner)
+            return _tl_store_menu(items, lambda i: inner(i, *args, **kwargs))
         finally:
             _tl_menu_depth[0] -= 1
 
