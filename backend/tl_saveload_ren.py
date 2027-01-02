@@ -25,24 +25,28 @@ _TL_EMPTY_PNG = (
 )
 
 def _tl_save_no_screenshot(slot):  # type: (str) -> None
-    """Call renpy.save(slot) without including a screenshot."""
-    ## Feature test, not a version test: older 8.x releases lack this argument.
-    try:
-        renpy.save(slot, include_screenshot=False, mutate_flag=False)
-        return
-    except TypeError:
-        pass
+    """
+    Call renpy.save(slot) without including a screenshot.
 
-    iface = renpy.game.interface
-    assert iface is not None
-    try:
-        iface.get_screenshot = lambda: _TL_EMPTY_PNG
-        renpy.save(slot)
-    finally:
+    include_screenshot exists only in Ren'Py 7.7.0/8.2.0+ (renpy commit
+    4706495e17), so check the real signature instead of the version.
+    __code__ is used instead of inspect.signature, which Ren'Py 7 (Python 2)
+    lacks.
+    """
+    code = renpy.save.__code__
+    if "include_screenshot" in code.co_varnames[:code.co_argcount]:
+        renpy.save(slot, include_screenshot=False, mutate_flag=False)
+    else:
+        iface = renpy.game.interface
+        assert iface is not None
         try:
-            del iface.get_screenshot
-        except AttributeError:
-            pass
+            iface.get_screenshot = lambda: _TL_EMPTY_PNG
+            renpy.save(slot)
+        finally:
+            try:
+                del iface.get_screenshot
+            except AttributeError:
+                pass
 
 def _tl_save_slot(node_index, context):  # type: (int, list) -> str
     raw = repr(tuple(context))
