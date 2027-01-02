@@ -327,9 +327,11 @@ def _tl_init_snapshot_cache():  # type: () -> None
     if old is None:
         return
     cache = _tl_get_snapshot_cache()
+    ## Upstream v2.7.0+ saves the cache as a plain dict; older versions pickled
+    ## a TLSnapshotCache instance (read __dict__: menu/chapter are properties now).
+    data = old if isinstance(old, _tl_builtins.dict) else old.__dict__
     for section in ("menu", "chapter"):
-        ## Read __dict__ directly: menu/chapter are now properties.
-        for key, snap in old.__dict__.get(section, {}).items():
+        for key, snap in data.get(section, {}).items():
             getattr(cache, section)[key] = snap
     del renpy.game.log._tl_snapshot_cache
     _tl_prune_snaps()

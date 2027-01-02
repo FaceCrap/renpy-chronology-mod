@@ -146,3 +146,10 @@ class TestFileCache:
         monkeypatch.setitem(_rpy_ns, "TL_SNAPSHOT_CACHE_MAX_BYTES", 0)
         _rpy_ns["_tl_cache_menu_snapshot"](0, self.SNAP)
         assert os.listdir(_rpy_ns["_tl_snap_dir"]()) == []
+
+    def test_upstream_dict_cache_is_migrated(self, game):
+        game.log._tl_snapshot_cache = {"menu": {4: self.SNAP}, "chapter": {"ch": self.SNAP}, "_last_roots": {}}
+        _rpy_ns["_tl_init_snapshot_cache"]()
+        assert not hasattr(game.log, "_tl_snapshot_cache")
+        assert _rpy_ns["_tl_get_menu_snapshot"](4) == self.SNAP
+        assert _rpy_ns["_tl_get_chapter_snapshot"]("ch") == self.SNAP
