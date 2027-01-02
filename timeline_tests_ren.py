@@ -24,6 +24,7 @@
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from typing import Any, Tuple
     import renpy  # type-check-only; injected into store namespace at runtime
     from renpy import persistent, config, store
     from tl_ast_utils_ren import _tl_is_game_file  # type-check-only; injected into store namespace at runtime
@@ -53,6 +54,8 @@ if TYPE_CHECKING:
         _tl_unfreeze_legacy,
         _tl_unfreeze_from_snapshot,
     )  # type-check-only; injected into store namespace at runtime
+    from tl_snapshot_cache_ren import TLSnapshotCache  # type-check-only; injected into store namespace at runtime
+    from timeline_save_hooks_ren import tl_mod_global_names, tl_find_unportable_saves
     from timeline_save_hooks_ren import _tl_validate_on_load, _tl_heal_restarting_screens  # type-check-only; injected into store namespace at runtime
     from timeline_init_ren import _tl_log, _tl_chapters, TL_THUMB_CACHE_MAX  # type-check-only; injected into store namespace at runtime
     from timeline_hooks_ren import _tl_record_before, _tl_record_after, _tl_on_game_start, _tl_on_load, _tl_interact_callback  # type-check-only; injected into store namespace at runtime
@@ -60,6 +63,25 @@ if TYPE_CHECKING:
 """renpy
 screen _tl_test_runner():
     key "tl_run_tests" action Function(_tl_run_tests)
+"""
+
+"""renpy
+## Probe for tl_test_engine_hooks_probe: one if (second branch taken), one
+## python line, one menu (first option locked, so the auto-pick is deterministic).
+label tl_probe_engine_hooks:
+    if tl_probe_value < 0:
+        pass
+    elif tl_probe_value == 1:
+        pass
+    else:
+        pass
+    $ tl_probe_value = tl_probe_value + 5
+    menu:
+        "Probe locked" if False:
+            pass
+        "Probe open":
+            pass
+    return
 """
 
 """renpy
@@ -290,6 +312,118 @@ def _tl_test_hooks_wired(r: _TLTestResults) -> None:
                     "_tl_wrapped", False))
 
 
+def tl_test_engine_hooks_probe(r: _TLTestResults) -> None:
+    """Prototype of the patch-free hooks from REWRITE.md "Engine Integration".
+
+    Runs tl_probe_engine_hooks in a new context with test-only hooks:
+    - "if": statement callback evaluates the taken branch itself
+    - "python": statement callback (pre) + config.python_callbacks (post)
+    - menu A: store.menu wrapper sees filtered items and the return value
+    - menu B: "menu*" statement callback + next-statement choice resolution
+    The mod's own exports.menu wrapper is bypassed so no history node is made."""
+    s = "engine_hooks_probe"
+    if persistent._tl_replaying:
+        r.check(s, "skipped: jump replay active", True)
+        return
+
+    seen = {"ifs": [], "py_pairs": [], "menu_calls": [], "menu_stmt": None,
+            "after_menu": None, "errors": []}
+    py_stack = []
+    probe_file = "timeline_tests"
+
+    def current_node():
+        name = renpy.game.context().current
+        return renpy.game.script.lookup(name) if name is not None else None
+
+    def on_statement(name):
+        try:
+            if renpy.game.context().init_phase:
+                return
+            node = current_node()
+            in_probe = node is not None and probe_file in (node.filename or "")
+            if name == "python":
+                ## Always push so pre/post stay paired with python_callbacks.
+                py_stack.append((node, getattr(store, "tl_probe_value", None)) if in_probe else None)
+                return
+            if node is None or not in_probe:
+                return
+            if seen["menu_stmt"] is not None and seen["after_menu"] is None:
+                seen["after_menu"] = renpy.game.context().current
+            if name == "if":
+                taken = None
+                for index, (condition, block) in enumerate(node.entries):
+                    if renpy.python.py_eval(condition):
+                        taken = index
+                        break
+                seen["ifs"].append((type(node).__name__, taken))
+            elif name.startswith("menu"):
+                seen["menu_stmt"] = node
+        except Exception as e:
+            seen["errors"].append("statement {}: {!r}".format(name, e))
+
+    def on_python_done():
+        try:
+            if not py_stack:
+                seen["errors"].append("python_callbacks without a pre entry")
+                return
+            entry = py_stack.pop()
+            if entry is not None:
+                node, before = entry
+                seen["py_pairs"].append((type(node).__name__, before, getattr(store, "tl_probe_value", None)))
+        except Exception as e:
+            seen["errors"].append("python post: {!r}".format(e))
+
+    inner_menu = renpy.store.menu
+    def probe_menu(items):
+        node = current_node()
+        rv = inner_menu(items)
+        seen["menu_calls"].append((type(node).__name__ if node else None,
+                                   [item[0] for item in items if item[1] is not None], rv))
+        return rv
+
+    saved_exports_menu = renpy.exports.menu
+    saved_delay = config.auto_choice_delay
+    saved_include_disabled = config.menu_include_disabled
+    run_error = None
+    setattr(store, "tl_probe_value", 1)
+    config.statement_callbacks.append(on_statement)
+    config.python_callbacks.append(on_python_done)
+    renpy.store.menu = probe_menu
+    renpy.exports.menu = getattr(store, "_tl_original_exports_menu", saved_exports_menu)
+    config.auto_choice_delay = 0.05
+    config.menu_include_disabled = False
+    try:
+        renpy.call_in_new_context("tl_probe_engine_hooks")
+    except Exception as e:
+        run_error = e
+    finally:
+        config.statement_callbacks.remove(on_statement)
+        config.python_callbacks.remove(on_python_done)
+        renpy.store.menu = inner_menu
+        renpy.exports.menu = saved_exports_menu
+        config.auto_choice_delay = saved_delay
+        config.menu_include_disabled = saved_include_disabled
+        if hasattr(store, "tl_probe_value"):
+            delattr(store, "tl_probe_value")
+
+    r.check(s, "probe label ran", run_error is None, repr(run_error))
+    r.check(s, "hooks raised nothing", not seen["errors"], "; ".join(seen["errors"]))
+    r.check(s, "if: callback saw If node, branch 1 taken",
+            seen["ifs"] == [("If", 1)], repr(seen["ifs"]))
+    r.check(s, "python: pre/post pair saw 1 -> 6",
+            seen["py_pairs"] == [("Python", 1, 6)], repr(seen["py_pairs"]))
+    r.check(s, "python: stack balanced after run", not py_stack, repr(py_stack))
+    r.check(s, "menu A: store.menu saw Menu node, open option only, returned index 1",
+            seen["menu_calls"] == [("Menu", ["Probe open"], 1)], repr(seen["menu_calls"]))
+    menu_node = seen["menu_stmt"]
+    expected_next = menu_node.items[1][2][0].name if menu_node is not None else None
+    r.check(s, "menu B: menu statement seen",
+            type(menu_node).__name__ == "Menu", repr(menu_node))
+    r.check(s, "menu B: next statement is chosen block start",
+            menu_node is not None and seen["after_menu"] == expected_next,
+            "next={!r} expected={!r}".format(seen["after_menu"], expected_next))
+
+
 def _tl_test_save_slot(r: _TLTestResults) -> None:
     """_tl_save_slot produces stable, unique identifiers."""
     s = "save_slot"
@@ -402,6 +536,76 @@ def _tl_test_record_pipeline(r: _TLTestResults) -> None:
 
     except Exception as e:
         r.check(s, "no exception", False, str(e))
+
+
+def tl_test_lists_append_in_place(r):
+    # type: (_TLTestResults) -> None
+    """
+    _tl_history, _tl_context and _tl_chapter_markers must grow by in-place
+    append, not by rebinding to a copy (issue #1c). A copy per menu is
+    O(n) work, and the rollback log keeps every old full list. In-place
+    append on a RevertableList is still rolled back by Ren'Py, which stores
+    only the changed part of long lists.
+    """
+    s = "lists_append_in_place"
+    tracked = renpy.python.RevertableList
+
+    fake_items = [
+        ("Pick:", True, None),
+        ("A", True, _TLFakeChoice(value="a")),
+        ("B", True, _TLFakeChoice(value="b")),
+    ]
+    history = tracked()
+    context = tracked()
+    try:
+        with _TLStateGuard(
+            store_vals={
+                "_tl_history"    : history,
+                "_tl_node_count" : 0,
+                "_tl_context"    : context,
+                "_tl_ghost_nodes": [],
+            },
+            pers_vals={"_tl_replaying": False},
+        ):
+            node = _tl_record_before(fake_items)
+            r.check(s, "record_before appended a node",
+                    node is not None and len(store._tl_history) == 1)
+            r.check(s, "record_before keeps the same _tl_history list",
+                    store._tl_history is history)
+            _tl_record_after(node, "A")
+            r.check(s, "record_after appended a context entry",
+                    len(store._tl_context) == 1)
+            r.check(s, "record_after keeps the same _tl_context list",
+                    store._tl_context is context)
+    except Exception as e:
+        r.check(s, "record: no exception", False, repr(e))
+
+    ## The chapter callback only exists when chapters.json is present and
+    ## config.label_callbacks exists (Ren'Py 7.6/8.1+).
+    cb = getattr(store, "_tl_chapter_label_cb", None)
+    label_map = getattr(store, "_tl_label_to_chapter", None)
+    if cb is None or not label_map:
+        _tl_log("TL lists_append_in_place: no chapter callback, chapter check skipped")
+        return
+    label_name = _tl_builtins.next(_tl_builtins.iter(label_map))
+    markers = tracked()
+    try:
+        with _TLStateGuard(
+            store_vals={
+                "_tl_history"         : tracked(),
+                "_tl_node_count"      : 987654,
+                "_tl_chapter_markers" : markers,
+            },
+            ## Replaying skips the chapter snapshot capture.
+            pers_vals={"_tl_replaying": True},
+        ):
+            cb(label_name, False)
+            r.check(s, "chapter callback appended a marker",
+                    len(store._tl_chapter_markers) == 1)
+            r.check(s, "chapter callback keeps the same _tl_chapter_markers list",
+                    store._tl_chapter_markers is markers)
+    except Exception as e:
+        r.check(s, "chapter: no exception", False, repr(e))
 
 
 def _tl_test_locked_options(r: _TLTestResults) -> None:
@@ -632,9 +836,9 @@ def _tl_test_chapter_marker_dedup(r: _TLTestResults) -> None:
         )
         r.check(s, "first: not yet seen", not _tl_seen)
 
-        _st._tl_chapter_markers = _st._tl_chapter_markers + [
+        _st._tl_chapter_markers.append(
             {"chapter_name": chapter, "end_label": end_label, "after_index": after_idx}
-        ]
+        )
         r.check(s, "marker added", len(_st._tl_chapter_markers) == 1)
 
         ## Second add at same position: dedup should block it
@@ -1158,6 +1362,200 @@ def _tl_test_jump_uses_pre_save(r: _TLTestResults) -> None:
 ## Synthetic jump tests
 ## ─────────────────────────────────────────────────────────────────────────
 
+def tl_find_mod_refs(data, mod_names):
+    # type: (bytes, set) -> list
+    """
+    Unpickle save bytes as if the mod were removed. Every store.<name> in
+    mod_names is recorded and replaced by an inert stand-in, so loading goes
+    on and all such references are collected. Returns them, sorted.
+    """
+    import io, sys
+    import pickle as _pickle
+    found = set()
+
+    class Missing(object):
+        def __new__(cls, *args, **kwargs):
+            return object.__new__(cls)
+        def __init__(self, *args, **kwargs):
+            pass
+        def __setstate__(self, state):
+            pass
+
+    ## Ren'Py 8 adds datetime/_ast fixups in its own Unpickler. Ren'Py 7
+    ## (Python 2) uses cPickle, which can't be subclassed.
+    if sys.version_info[0] >= 3:
+        base = renpy.compat.pickle.Unpickler
+    else:
+        base = _pickle.Unpickler
+
+    class ModFreeUnpickler(base):
+        def find_class(self, module, name):
+            if module == "store" and name in mod_names:
+                found.add("store." + name)
+                return Missing
+            return base.find_class(self, module, name)
+
+    f = io.BytesIO(data)
+    if sys.version_info[0] >= 3:
+        ModFreeUnpickler(f, fix_imports=True, encoding="utf-8",
+                         errors="surrogateescape").load()
+    else:
+        ModFreeUnpickler(f).load()
+    return sorted(found)
+
+
+def tl_test_save_loads_without_mod(r):
+    # type: (_TLTestResults) -> None
+    """
+    Issue #1a guard: pickle the live game state the way renpy.save does,
+    then unpickle it as if the mod were removed. Any mod class or function
+    reachable from the save fails the check by name. Also checks that a
+    normal load gives back the snapshot index, with no embedded cache.
+    """
+    s = "save_loads_without_mod"
+    seed_key = -987654
+    cache = _tl_get_snapshot_cache()
+    seed = {"roots": {}, "ctx": b"", "rollback_limit": 0}
+    cache.menu[seed_key] = seed
+    try:
+        mod_names = tl_mod_global_names()
+        r.check(s, "mod names found", "TLSnapshotCache" in mod_names,
+                "found {} names".format(len(mod_names)))
+
+        ## freeze() purges unreachable objects, as renpy.save does.
+        roots = renpy.game.log.freeze(None)
+        ## Same bytes renpy.save writes: 7.4-7.5 pickle via loadsave.dumps,
+        ## later versions via renpy.compat.pickle.
+        dumps = getattr(renpy.loadsave, "dumps", None) or renpy.compat.pickle.dumps
+        try:
+            data = dumps((roots, renpy.game.log))
+        finally:
+            renpy.game.log.discard_freeze()
+
+        refs = tl_find_mod_refs(data, mod_names)
+        r.check(s, "save holds no mod class or function", not refs,
+                "referenced: {}".format(", ".join(refs)))
+
+        _, loaded_log = renpy.loadsave.loads(data)
+        r.check(s, "save embeds no snapshot cache",
+                not hasattr(loaded_log, "_tl_snapshot_cache"))
+        index = getattr(loaded_log, "_tl_snap_index", None) or {}
+        r.check(s, "index keeps seeded menu entry", seed_key in index.get("menu", {}))
+    except Exception as e:
+        r.check(s, "no exception", False, repr(e))
+    finally:
+        cache.menu.pop(seed_key, None)
+
+
+def tl_pickle_global_refs(data):
+    # type: (bytes) -> set
+    """
+    Every "module.name" global a pickle references, found by walking its
+    opcodes. Nothing is unpickled, so no object is built and game state is
+    untouched. Protocol 4+ STACK_GLOBAL takes the two strings pushed just
+    before it, either fresh or fetched from the memo.
+    Ren'Py 7 ships no pickletools; its saves are protocol 2, where every
+    global is a text GLOBAL opcode: c<module>\\n<name>\\n.
+    """
+    try:
+        import pickletools
+    except ImportError:
+        import re
+        pattern = re.compile(b"c([A-Za-z_][\\w.]*)\n([A-Za-z_][\\w.]*)\n")
+        return set(m.decode("utf-8") + "." + n.decode("utf-8")
+                   for m, n in pattern.findall(data))
+    refs = set()
+    memo = {}
+    pushed = []
+    last = None
+    for op, arg, _pos in pickletools.genops(data):
+        name = op.name
+        if name in ("GLOBAL", "INST"):
+            refs.add(str(arg).replace(" ", ".", 1))
+            pushed.append(None)
+        elif name == "STACK_GLOBAL":
+            if len(pushed) >= 2 and pushed[-2] and pushed[-1]:
+                refs.add(pushed[-2] + "." + pushed[-1])
+            pushed.append(None)
+        elif name == "MEMOIZE":
+            memo[len(memo)] = last
+        elif name in ("PUT", "BINPUT", "LONG_BINPUT"):
+            memo[arg] = last
+        elif name in ("GET", "BINGET", "LONG_BINGET"):
+            last = memo.get(arg)
+            pushed.append(last)
+        elif op.stack_after:
+            last = arg if "UNICODE" in name or "STRING" in name else None
+            pushed.append(last)
+        del pushed[:-2]
+    return refs
+
+
+def tl_test_saves_on_disk_mod_free(r):
+    # type: (_TLTestResults) -> None
+    """
+    Issue #1a guard, read-only: scan every save file in every active save
+    folder and fail on any whose log references a mod class or function (it
+    would fail to load without the mod). Also check that the debug.txt report
+    lists exactly those files. Files are only opened for
+    reading; nothing is written, renamed, re-signed or unpickled.
+    """
+    import os, sys, zipfile
+    s = "saves_on_disk_mod_free"
+    try:
+        mod_names = tl_mod_global_names()
+        suffix = getattr(sys.modules["renpy"], "savegame_suffix", "-LT1.save")
+        multi = renpy.loadsave.location
+        locations = getattr(multi, "locations", None) or [multi]
+        dirs = []
+        for loc in locations:
+            d = getattr(loc, "directory", None)
+            if getattr(loc, "active", True) and d and os.path.isdir(d) and d not in dirs:
+                dirs.append(d)
+        r.check(s, "save folders found", bool(dirs))
+
+        bad = []
+        bad_files = set()
+        unreadable = []
+        scanned = 0
+        with renpy.savelocation.disk_lock:
+            for d in dirs:
+                for fn in sorted(os.listdir(d)):
+                    if not fn.endswith(suffix):
+                        continue
+                    path = os.path.join(d, fn)
+                    try:
+                        with zipfile.ZipFile(path, "r") as zf:
+                            log = zf.read("log")
+                    except Exception as e:
+                        unreadable.append("{}: {!r}".format(fn, e))
+                        continue
+                    scanned += 1
+                    ## Cheap byte filter first; walk opcodes only on a hit.
+                    hits = [n for n in mod_names if n.encode("utf-8") in log]
+                    if not hits:
+                        continue
+                    refs = sorted(ref for ref in tl_pickle_global_refs(log)
+                                  if ref.startswith("store.") and ref[6:] in mod_names)
+                    if refs:
+                        bad.append("{} [{}]: {}".format(fn, os.path.basename(d), ", ".join(refs)))
+                        bad_files.add((fn, os.path.basename(d)))
+
+        r.check(s, "save files scanned", scanned > 0,
+                "{} files in {} folder(s)".format(scanned, len(dirs)))
+        r.check(s, "all save files readable", not unreadable, "; ".join(unreadable))
+        r.check(s, "no save file references a mod class or function", not bad,
+                "{} of {} affected: {}".format(len(bad), scanned, " | ".join(bad)))
+        ## The debug.txt report's fast name scan must find exactly the files
+        ## this opcode walk finds.
+        reported = set(tl_find_unportable_saves(mod_names))
+        r.check(s, "debug report lists the same files", reported == bad_files,
+                "only in report: {}; only in scan: {}".format(
+                    sorted(reported - bad_files), sorted(bad_files - reported)))
+    except Exception as e:
+        r.check(s, "no exception", False, repr(e))
+
+
 def _tl_test_cache_not_in_get_roots(r: _TLTestResults) -> None:
     """
     Snapshot cache lives on renpy.game.log, not in store, so it never
@@ -1271,6 +1669,32 @@ def _tl_test_unfreeze_builds_rollback_log(r: _TLTestResults) -> None:
             r.check(s, "rb.objects=[]",             rb.objects == [])
             r.check(s, "rb.context is copy not original", rb.context is not fake_ctx)
             r.check(s, "rb.context.interacting is False",  getattr(rb.context, "interacting", "MISSING") is False)
+        except Exception as e:
+            r.check(s, "no exception", False, str(e))
+
+
+def _tl_test_unfreeze_sets_log_current(r: _TLTestResults) -> None:
+    """
+    The synthetic RollbackLog must have current set to its only entry.
+    Ren'Py 7.4-8.1 RollbackLog.rollback() calls suspend_checkpointing() first,
+    which writes self.current.not_greedy; current=None crashed snapshot jumps
+    with AttributeError on those versions.
+    """
+    s = "unfreeze_sets_log_current"
+
+    fake_snap = {"roots": {"store._tl_history": []}, "context": _TLFakeCtx()}
+
+    with _TLMockedUnfreeze(r, s) as m:
+        if not m.call(_tl_unfreeze_from_snapshot, fake_snap):
+            return
+        try:
+            if not m.captured:
+                r.check(s, "unfreeze called", False)
+                return
+            log_inst, _roots, _label = m.captured[0]
+            r.check(s, "log.current is not None", log_inst.current is not None)
+            r.check(s, "log.current is log.log[0]",
+                    bool(log_inst.log) and log_inst.current is log_inst.log[0])
         except Exception as e:
             r.check(s, "no exception", False, str(e))
 
@@ -1856,6 +2280,15 @@ def _tl_reachable_ids(root, exclude_types, max_objects=200000):
     return seen
 
 
+def tl_deeply_immutable(value, leaf_types):
+    # type: (Any, Tuple[type, ...]) -> bool
+    """True if value is a leaf_types instance, or a tuple/frozenset whose
+    items are all deeply immutable."""
+    if isinstance(value, (tuple, frozenset)):
+        return _tl_builtins.all(tl_deeply_immutable(v, leaf_types) for v in value)
+    return isinstance(value, leaf_types)
+
+
 def _tl_test_snapshot_no_live_aliasing(r: _TLTestResults) -> None:
     """
     Structural regression guard for the class of bug fixed by pickling ctx
@@ -1916,6 +2349,10 @@ def _tl_test_snapshot_no_live_aliasing(r: _TLTestResults) -> None:
 
     renpy.game.log.complete(True)
     live_roots = renpy.game.log.get_roots()
+    ## Deeply immutable values (e.g. an all-int tuple) can't be mutated by
+    ## later gameplay, and deepcopy legitimately returns them as-is.
+    live_roots = {k: v for k, v in live_roots.items()
+                  if not tl_deeply_immutable(v, exclude_types)}
     live_ids = set(_tl_builtins.id(v) for v in live_roots.values())
     live_id_to_name = {_tl_builtins.id(v): k for k, v in live_roots.items()}
     live_id_to_name[_tl_builtins.id(renpy.game.context())] = "<context>"
@@ -2306,6 +2743,7 @@ def _tl_run_tests():
     _tl_test_thumbnail(r)
     _tl_test_thumb_cache(r)
     _tl_test_record_pipeline(r)
+    tl_test_lists_append_in_place(r)
     _tl_test_locked_options(r)
     _tl_test_option_filtering(r)
     _tl_test_node_has_new(r)
@@ -2326,9 +2764,12 @@ def _tl_run_tests():
     _tl_test_pre_save_slot_format(r)
     _tl_test_jump_uses_pre_save(r)
     _tl_test_cache_not_in_get_roots(r)
+    tl_test_save_loads_without_mod(r)
+    tl_test_saves_on_disk_mod_free(r)
     _tl_test_snapshot_no_live_aliasing(r)
     _tl_test_cache_transfer(r)
     _tl_test_unfreeze_builds_rollback_log(r)
+    _tl_test_unfreeze_sets_log_current(r)
     _tl_test_snapshot_ctx_isolation(r)
     _tl_test_snapshot_roots_isolation(r)
     _tl_test_snapshot_capture_isolation(r)
@@ -2346,6 +2787,7 @@ def _tl_run_tests():
     _tl_test_jump_chapter_staging(r)
     _tl_test_ghost_gate_guards(r)
     _tl_test_ghost_on_if_execute(r)
+    tl_test_engine_hooks_probe(r)  # last: runs a real label in a new context
     # Write results to debug.txt (renpy-chronology-mod/debug.txt via _tl_log)
     _tl_log("=" * 60)
     _tl_log("CHRONOLOGY TEST RUN")
