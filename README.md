@@ -90,7 +90,7 @@ When a story variable changes mid-scene, a separate toast shows what changed —
 ### Save Compatibility
 
 - **Installing mid-playthrough:** the mod starts recording from that point. Earlier choices show no history, which is expected.
-- **Removing the mod:** saves written by the current version load normally. Saves written by older versions contain a mod class: load and re-save each one with this version installed first, or copy `tools\tl_tombstone.rpy` to `game/tl_tombstone.rpy` and keep it there. *see below
+- **Removing the mod:** saves written by the current version load normally. Saves written by older versions contain a mod class: load and re-save each one with this version installed first, or copy `tools\tl_tombstone.rpy` to `game/tl_tombstone.rpy` and keep it there. `debug.txt` lists which saves need this. *see below
 - **Snapshot files:** jump-back data lives in `_tl_cache/` in the save directory (up to 1 GB). It can be deleted; jumps then fall back to save slots. It is not part of save files, so it does not travel if you copy a single save.
 - **Loading a corrupted save:** history is validated and any malformed entries are dropped silently.
 

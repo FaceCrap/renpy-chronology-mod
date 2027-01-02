@@ -1,11 +1,17 @@
 # Changelog
 
-All changes are listed by commit, most recent first. The Unreleased section covers work
-that is present in the codebase but not yet committed.
+Most recent first. Each `## vX.Y.Z` section lists the changes in that release and becomes
+its GitHub release notes. New changes go under the next version's heading, added before
+tagging. Chapter-list updates for games are not listed. Older sections are listed by
+commit. `## Experiments` holds design and tooling work outside the shipped mod.
 
 ---
 
-## Unreleased
+## v2.8.0
+
+### Merge of upstream v2.7.0
+
+Upstream's signature check for `include_screenshot`, in-place appends to all three history lists, the report of saves that need the mod, its tests and versioned releases. The snapshot cache stays in files (below); upstream's plain-dict caches are migrated on load.
 
 ### Game variables no longer shadow mod code
 
@@ -33,6 +39,41 @@ that is present in the codebase but not yet committed.
 ### `chapters.json` can live with the game
 
 Looked up in `Ren'Py Data/` beside `game/`, then the save folder, then the mod folder.
+
+---
+
+## v2.7.0
+
+### Chore: versioned releases
+
+Each `vX.Y.Z` tag now gets its own GitHub release, with the base zip and one zip per game. The notes come from that version's changelog section. The `stable` / `stable-<game>` releases hold the newest build under a fixed zip name, and their tags follow the latest version. Pushing a chapter-file change to `main` rebuilds only that game's zip: code from the latest tag, chapters from `main`. Every zip has a `VERSION.txt` listing the version, game, code and chapter commits. The workflow can still be run by hand.
+
+### Fix: saves could not be loaded without the mod (#1a)
+
+Saves pickled the snapshot cache as a `TLSnapshotCache` instance. Without the mod, loading failed with `Can't get attribute`. `TLSnapshotCache` now pickles as a plain dict and is converted back on access. So loading an affected save and saving it again fixes it. Save files are never rewritten. Once per session, a read-only background scan lists affected saves in `debug.txt` (all active folders, sync included). `saves_on_disk_mod_free` fails on affected saves and checks that the report matches its own scan. `snapshot_cache_save_round_trip` now expects the saved cache to be a plain dict.
+
+### Fix: `_tl_history`, `_tl_context` and `_tl_chapter_markers` copied the whole list on every append (#1c)
+
+Each menu rebound these lists to a copy (`x = x + [item]`). That is O(n) work per menu, and the rollback log kept every old full list. They now use in-place `.append`. Ren'Py still rolls these back, since they are `RevertableList`s, and stores only the changed part of lists of 25+ items (`config.list_compression_length`). Checked in the 7.4.8, 7.8.7, 8.0.3 and 8.5.0 SDKs. New in-game suite `lists_append_in_place`.
+
+### Test: `snapshot_no_live_aliasing` no longer flags deeply immutable live values
+
+On Ren'Py 8.1.3, 56 of 57 snapshots were flagged as leaks. The shared object was `store._tl_route_hover_pos`, an all-int tuple `(370, 142)`. `deepcopy` returns such tuples as-is, and later gameplay can't mutate them. New helper `tl_deeply_immutable` (`timeline_tests_ren.py`) drops tuple/frozenset live roots whose items are all excluded leaf types. A tuple holding a list is still checked.
+
+### Fix: every snapshot jump failed on Ren'Py 8.1 with `'NoneType' object has no attribute 'not_greedy'`
+
+`_tl_build_and_unfreeze` builds a fresh `RollbackLog`, whose `current` is None. On Ren'Py 8.1, `RollbackLog.rollback()` (run inside `unfreeze()`) first calls `suspend_checkpointing(False)`, which writes `self.current.not_greedy = True`. Checked in the SDKs: 7.4.8, 7.5.3 and 8.0.3 call it, but their `suspend_checkpointing` doesn't touch `current`. 7.7+ and 8.2+ no longer call it from `rollback()`. So only 8.1 crashed.
+
+- **`backend/tl_snapshot_cache_ren.py`** — `_tl_build_and_unfreeze` sets `new_log.current = rb`, the synthetic entry. Harmless on other versions.
+
+### Fix: every mod save failed on Ren'Py 8.0/8.1 with `unexpected keyword argument 'include_screenshot'`
+
+`_tl_save_no_screenshot` passed `include_screenshot=False` whenever the major version was 8 or more. That parameter arrived in Ren'Py 7.7.0/8.2.0 (renpy commit `4706495e17`), so 8.0 and 8.1 rejected it. On MILFGAMES (8.1.3), every `_ch_start`, recovery and pre-save failed, so menu jumps failed too.
+
+- **`backend/tl_saveload_ren.py`** — `_tl_save_no_screenshot` now checks `renpy.save.__code__` for `include_screenshot` instead of the version. Builds without it use the screenshot override. 7.7/7.8 now use the parameter directly.
+- **`tests/test_saveload.py`** — added `TestSaveNoScreenshot`: one case with the parameter, one without.
+
+## v2.6.7
 
 ### Fix: `ScriptError: could not find label ''` crash on chapter divider click after rpyc replacement
 
@@ -2061,7 +2102,8 @@ label fires. Slot name `_ch_chap_{label}`.
 
 **Quality fixes:** thumbnail cache write wrapped in `try/except`; `im.Data` replaced with
 `renpy.display.im.Data` alias (deprecation warning); dead code removed (`_tl_mod_abs`
-## Unreleased
+
+## Experiments
 
 ### Hint engine design
 

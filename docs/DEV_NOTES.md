@@ -436,6 +436,11 @@ Post-load validation and save compatibility. Runs at `init -1`.
 |----------|-----------|-------------|
 | `_tl_validate_on_load` | `() → None` | Registered `after_load_callback`; resets `_tl_history` if wrong type; drops malformed nodes; re-indexes; migrates pre-v1.1 `chapter_start` tags to `_tl_chapter_markers`; validates `_tl_shadow_path`; clears transient UI state (`_tl_modal_node`, `_tl_chap_end_slot`, `_tl_ghost_nodes`). |
 | `_tl_heal_restarting_screens` | `() → None` | Also registered `after_load_callback`; loops `renpy.config.layers` and `renpy.get_showing_tags(layer)`, resets any stuck `restarting` flag on a shown screen, and calls `renpy.restart_interaction()`. |
+| `tl_mod_global_names` | `() → set` | Store keys and `__name__`s of store values that are mod functions or classes (`tl_is_mod_callable`: code file under the mod folder). |
+| `tl_pickle_names` | `(data) → set` | Global names in a pickle by regex, no unpickling: protocol 0-3 text `GLOBAL`, protocol 4+ `SHORT_BINUNICODE` before `STACK_GLOBAL`. May over-report. |
+| `tl_find_unportable_saves` | `(mod_names) → list` | `(file, folder)` of every save in every active folder (sync included) whose `log` references a mod name. Reads under `disk_lock`; never writes. |
+| `tl_report_unportable_saves` | `(mod_names) → None` | Logs the affected saves to `debug.txt` with a "load and save again" hint. |
+| `tl_start_save_report` | `() → None` | Registered `periodic_callback`; once per session (function-attribute flag) starts a daemon thread running the report (#1a). |
 
 **Compatibility cases handled:**
 - Mod installed on existing save → graceful empty state, recording starts from installation point
@@ -645,7 +650,7 @@ RenPy stub, `.rpy` loader, and shared production namespace for all test files.
 
 ### `tests/test_saveload.py`
 
-**What it tests:** Save slot naming, pre-save slot naming, pre-save file lookup, `_find_slot` tier logic, and history validation.
+**What it tests:** Save slot naming, pre-save slot naming, pre-save file lookup, `_find_slot` tier logic, history validation, and no-screenshot save dispatch.
 
 **Run:** `pytest tests/test_saveload.py -v`
 
@@ -658,6 +663,7 @@ RenPy stub, `.rpy` loader, and shared production namespace for all test files.
 | `TestFindPreSave` | 9 | LT1 extension, plain extension, wrong hash, wrong index, slot-not-path, ast_key match/mismatch |
 | `TestSalvageAstKeys` | 4 | Stale node rematched, valid node skipped, no candidate unmatched, restamp clears img_name |
 | `TestFindSlot` | 8 | Tier 1 exact pre-save, Tier 2 pre-save walk, Tier 2 checkpoint, closest-wins priority, chapter-end marker, `_ch_start` fallback, no saves returns None |
+| `TestSaveNoScreenshot` | 2 | `renpy.save` with `include_screenshot` gets `False`; without it, falls back to the screenshot override (no `TypeError`) |
 
 ---
 
@@ -885,6 +891,7 @@ Tests RenPy-dependent behavior that cannot be run outside the engine.
 | `thumbnail` | 5 | Returns bytes or None, valid PNG header, non-empty bytes, exceptions handled |
 | `thumb_cache` | 6 | Write/read-back, eviction keeps at max, newest entries preserved, oldest dropped |
 | `record_pipeline` | 13 | `_tl_record_before` → `_tl_record_after` full flow: node dict, options, index, context, `chosen_index`, `ghost_nodes` reset |
+| `lists_append_in_place` | 6 | `_tl_record_before`, `_tl_record_after` and `_tl_chapter_label_cb` append to `_tl_history`, `_tl_context`, `_tl_chapter_markers` in place (same list object). Chapter checks skip without a chapter callback |
 | `locked_options` | 5 | Locked options excluded from a menu node's options; available options and count reflect only unlocked entries |
 | `option_filtering` | 9 | Menu option condition evaluation: bool/string conditions, unconditional entries, all-locked returns None, `block=None` prompt-vs-option distinction |
 | `node_has_new` | 5 | New content detection via `ChoiceReturn` (live and crash-safe fallback) |
